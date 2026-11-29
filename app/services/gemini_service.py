@@ -99,6 +99,10 @@ def generate_health_insight(health_data: dict) -> str:
 
     return call_gemini(prompt)
 
+# NOTE; my claude caught the following:
+# Gemini sometimes wraps its reply in ```json ... ```, so json.loads() fails
+# and this returns "Unable to generate pharmacist questions".
+# Fix: pass config=types.GenerateContentConfig(response_mime_type="application/json") for this call.
 
 # Pharmacist questions
 def generate_pharmacist_questions(health_data: dict) -> list[str]:
