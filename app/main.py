@@ -28,6 +28,7 @@ app.include_router(doses.router)
 app.include_router(refills.router)
 app.include_router(symptoms.router)
 app.include_router(pharmacy.router)
+app.include_router(insights.router)
 app.include_router(allergies.router)
 app.include_router(ai_insights.router)
 
