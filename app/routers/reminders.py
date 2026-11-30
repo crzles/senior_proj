@@ -31,7 +31,7 @@ def create_reminder(med_id: int, reminder: ReminderCreate, db: Session = Depends
     medication = db.query(Medication).filter(Medication.id==med_id, Medication.user_id==curr_user.id).first()
 
     if not medication:
-        raise HTTPException(status_code=404, detail="Medication not found")
+        raise HTTPException(status_code=404, detail="Medication not found.")
 
     new_reminder = Reminder(dose_time=reminder.dose_time, med_id=med_id)
 
@@ -46,10 +46,10 @@ def create_reminder(med_id: int, reminder: ReminderCreate, db: Session = Depends
 # PATCH /{id}
 @router.patch("/{reminder_id}", response_model=ReminderResponse)
 def update_reminder(med_id: int, reminder_id: int, update: ReminderUpdate, db: Session = Depends(get_db), curr_user: App_User = Depends(get_curr_user)):
-    medication = db.quer(Medication).filter(Medication.id==med_id, Medication.user_id==curr_user.id).first()
+    medication = db.query(Medication).filter(Medication.id==med_id, Medication.user_id==curr_user.id).first()
 
     if not medication:
-        raise HTTPException(status_code=404, details="Medication not found.")
+        raise HTTPException(status_code=404, detail="Medication not found.")
 
     reminder = db.query(Reminder).filter(Reminder.id==reminder_id, Reminder.med_id==med_id).first()
 

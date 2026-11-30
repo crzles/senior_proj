@@ -34,3 +34,5 @@ Thumbs.db
 
 migrations/__pycache__/
 migrations/versions/__pycache__/
+
+test_gemini.py

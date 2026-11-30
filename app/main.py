@@ -3,7 +3,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
 from fastapi import FastAPI, HTTPException
 from app.database import engine, Base
-from app.routers import auth, drug_label, medication, reminders, doses, refills, symptoms, users, pharmacy, allergies, ai_insights
+from app.routers import auth, drug_label, medication, reminders, doses, refills, symptoms, users, pharmacy, allergies, ai_insights, insights
 
 
 

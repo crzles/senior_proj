@@ -27,6 +27,8 @@ SYSTEM_PROMPT = (
     "medication or dose; suggest asking a doctor or pharmacist for medical questions."
 )
 
+# NOTE: this file (Frontend-A) and ai_insights.py (Backend-B) both make AI insights.
+# yall need to choose before release, i didn't touch them i dont want to mess with it.
 
 def build_summary(db: Session, user: App_User, days: int) -> dict:
     since = date.today() - timedelta(days=days - 1)
