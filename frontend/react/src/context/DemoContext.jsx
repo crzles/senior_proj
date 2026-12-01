@@ -557,6 +557,7 @@ function signOut() {
     )
 }
 
+// eslint-disable-next-line react-refresh/only-export-components -- the hook lives beside its provider
 export function useDemo() {
     return useContext(DemoContext)
 }

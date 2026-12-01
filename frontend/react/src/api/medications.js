@@ -40,3 +40,7 @@ export const listRefills = (medicationId) =>
 // {qty_added, pharmacy_name?, pharmacy_address?, dosage?}
 export const createRefill = (medicationId, refill) =>
     apiFetch(`/medications/${medicationId}/refills/`, {method: "POST", json: refill})
+
+// Every dose marked taken from `start` to `end` ("YYYY-MM-DD", at most 31 days).
+export const listDoseHistory = (start, end) =>
+    apiFetch(`/doses/history?start=${start}&end=${end}`)

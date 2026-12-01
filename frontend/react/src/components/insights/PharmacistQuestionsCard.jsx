@@ -1,5 +1,6 @@
-import {useState} from "react"
+import {useEffect, useRef, useState} from "react"
 import {ArrowRight, MessageCircle, Send, X} from "lucide-react"
+import {getAiSummary, getPharmacistQuestions} from "../../api/aiInsights"
 import {useDemo} from "../../context/DemoContext"
 import {useTheme} from "../../context/ThemeContext"
 import pillbugLogo from "../../assets/pillbug-logo.png"
@@ -9,61 +10,107 @@ import {useInsightsData} from "./useInsightsData"
 // "Make your next conversation easier": a call to action that opens a chat with Rollie,
 // right under the button, to help build questions for a pharmacist or doctor.
 // OWNER: Partner B
-// TODO: send the conversation to a backend chat route (it should rebuild the user's medication
-//       and symptom summary for the last {days} days, like POST /api/insights/ does) and add
-//       Rollie's reply to `messages`. For now Rollie only introduces itself.
+// The suggested prompts are answered by the backend (/api/ai-insights/...). It has no chat
+// route, so Rollie can't answer typed messages yet.
 const introMessage = {
     id: "intro",
     from: "rollie",
-    text: "Hi, I'm Rollie! I can help you get ready for your next conversation with a pharmacist or doctor. Ask me about your medications or symptoms, and I'll help you turn them into questions to bring along. I'm an AI, so I can't give medical advice.",
+    text: "Hi, I'm Rollie! I can help you get ready for your next conversation with a pharmacist or doctor. Tap a suggestion below to get started. I'm an AI, so I can't give medical advice.",
 }
 
-// Tappable starter prompts. A few are filled in from the user's own logs.
-function getSuggestedPrompts(symptoms, medications) {
-    const prompts = ["Generate me questions to ask my doctor"]
+// The tappable prompts. Each one matches something the backend can answer.
+const suggestedPrompts = [
+    {id: "questions", text: "Generate me questions to ask my doctor"},
+    {id: "summary", text: "Summarize my logs for my doctor"},
+]
 
-    if (symptoms.list[0]) {
-        prompts.push(`Why might I be feeling ${symptoms.list[0].name.toLowerCase()}?`)
+const typedReply = "I can't answer typed messages yet. Tap a suggestion below and I'll help from there."
+
+// Demo mode has no backend user for Gemini to read, so Rollie answers from the sample data.
+function getDemoReply(promptId, {doses, symptoms}, days) {
+    const top = symptoms.list[0]
+
+    if (promptId === "summary") {
+        const symptomText = top ? ` ${top.name} was the most logged symptom.` : ""
+
+        return {text: `Demo: in the last ${days} days, ${doses.taken} of ${doses.scheduled} doses were logged as taken.${symptomText}`}
     }
 
-    if (medications[0]) {
-        prompts.push(`What should I ask my pharmacist about ${medications[0].med_name}?`)
+    return {
+        text: "Demo questions you could ask:",
+        list: [
+            top
+                ? `I've been logging ${top.name.toLowerCase()}. What details should I keep track of?`
+                : "What should I write down when I notice a new symptom?",
+            "What is the best way to keep track of my medications and doses?",
+            "What information should I bring to my next pharmacy visit?",
+        ],
+    }
+}
+
+async function getReply(promptId, days) {
+    if (promptId === "summary") {
+        const {summary} = await getAiSummary(days)
+
+        return {text: summary}
     }
 
-    if (medications.some((medication) => medication.is_refillable && medication.pill_qty != null)) {
-        prompts.push("When will I need a refill?")
-    }
+    const {questions} = await getPharmacistQuestions(days)
 
-    prompts.push("Summarize my week for my doctor")
-
-    return prompts
+    return {text: "Here are some questions you could ask:", list: questions}
 }
 
 function PharmacistQuestionsCard({days}) {
     const [open, setOpen] = useState(false)
     const [messages, setMessages] = useState([introMessage])
     const [draft, setDraft] = useState("")
+    const [replying, setReplying] = useState(false)
 
     const {currentTheme} = useTheme()
-    const {demoMedications} = useDemo()
-    const {symptoms} = useInsightsData(days)
+    const {demoMode} = useDemo()
+    const data = useInsightsData(days)
+    const logRef = useRef(null)
 
-    const suggestedPrompts = getSuggestedPrompts(symptoms, demoMedications)
+    // Keep the newest message in view. Only the chat box scrolls, not the whole page.
+    useEffect(() => {
+        const log = logRef.current
 
-    function sendMessage(text) {
-        const trimmed = text.trim()
-
-        if (!trimmed) {
-            return
+        if (log) {
+            log.scrollTop = log.scrollHeight
         }
+    }, [messages, replying, open])
 
-        setMessages((current) => [...current, {id: Date.now(), from: "user", text: trimmed}])
-        setDraft("")
+    function addMessage(message) {
+        setMessages((current) => [...current, {...message, id: current.length}])
+    }
+
+    async function askPrompt(prompt) {
+        addMessage({from: "user", text: prompt.text})
+        setReplying(true)
+
+        try {
+            const reply = demoMode ? getDemoReply(prompt.id, data, days) : await getReply(prompt.id, days)
+
+            addMessage({from: "rollie", ...reply})
+        } catch (error) {
+            addMessage({from: "rollie", text: error.message})
+        } finally {
+            setReplying(false)
+        }
     }
 
     function handleSend(event) {
         event.preventDefault()
-        sendMessage(draft)
+
+        const text = draft.trim()
+
+        if (!text || replying) {
+            return
+        }
+
+        addMessage({from: "user", text})
+        addMessage({from: "rollie", text: typedReply})
+        setDraft("")
     }
 
     return (
@@ -101,6 +148,7 @@ function PharmacistQuestionsCard({days}) {
             {open && (
                 <div className="mt-3">
                     <div
+                        ref={logRef}
                         role="log"
                         aria-live="polite"
                         className={`${currentTheme.inset} flex max-h-72 flex-col gap-2 overflow-y-auto rounded-xl p-3`}
@@ -136,9 +184,19 @@ function PharmacistQuestionsCard({days}) {
                                     <div className={`${currentTheme.card} ${currentTheme.text} rounded-2xl rounded-bl-sm px-3 py-2 text-sm`}>
                                         <p className={`${currentTheme.accentText} mb-0.5 text-xs font-semibold`}>Rollie</p>
                                         {message.text}
+                                        {message.list && (
+                                            <ol className="mt-1 list-decimal space-y-1 pl-4">
+                                                {message.list.map((item) => (
+                                                    <li key={item}>{item}</li>
+                                                ))}
+                                            </ol>
+                                        )}
                                     </div>
                                 </div>
                             )
+                        )}
+                        {replying && (
+                            <p className={`${currentTheme.secondaryText} text-xs`}>Rollie is typing...</p>
                         )}
                     </div>
 
@@ -146,12 +204,13 @@ function PharmacistQuestionsCard({days}) {
                     <div className="mt-2 flex flex-wrap gap-2">
                         {suggestedPrompts.map((prompt) => (
                             <button
-                                key={prompt}
+                                key={prompt.id}
                                 type="button"
-                                onClick={() => sendMessage(prompt)}
-                                className={`${currentTheme.accentSoft} rounded-full px-3 py-1.5 text-xs font-medium hover:opacity-80`}
+                                onClick={() => askPrompt(prompt)}
+                                disabled={replying}
+                                className={`${currentTheme.accentSoft} rounded-full px-3 py-1.5 text-xs font-medium hover:opacity-80 disabled:opacity-50`}
                             >
-                                {prompt}
+                                {prompt.text}
                             </button>
                         ))}
                     </div>

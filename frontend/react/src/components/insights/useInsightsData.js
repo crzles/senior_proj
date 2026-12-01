@@ -7,11 +7,8 @@ import {getRangeDates} from "./insightsRange"
 // It reads medications, dose logs and symptom logs from useDemo(). With demo mode on that is
 // the sample week in DemoContext; with it off it is whatever was loaded from the backend.
 //
-// TODO (database): the backend only loads TODAY's doses into `doseLogs` (see loadTakenDoses in
-// useBackendData.js), so past days count as "unlogged" until there is a way to fetch dose
-// history for a range, for example GET /api/doses/history?start=...&end=... Once that exists,
-// load it into `doseLogs` (same "medId|YYYY-MM-DD|HH:MM" keys) and set hasDoseHistory to true.
-// Medications and symptom logs already come from the database, so they work now.
+// The app only keeps TODAY's doses in `doseLogs`. A card that counts doses on past days
+// passes `doseHistory` (from useDoseHistory) to fill in the rest.
 
 function toDateKey(date) {
     const month = String(date.getMonth() + 1).padStart(2, "0")
@@ -22,10 +19,12 @@ function toDateKey(date) {
 
 const severityOrder = ["Mild", "Moderate", "Severe"]
 
-export function useInsightsData(days) {
-    const {demoMode, demoMedications, doseLogs, symptomLogs} = useDemo()
+export function useInsightsData(days, doseHistory) {
+    const {demoMedications, doseLogs, symptomLogs} = useDemo()
 
     return useMemo(() => {
+        // Both use "medId|YYYY-MM-DD|HH:MM" keys, so they merge directly.
+        const allDoseLogs = {...doseHistory, ...doseLogs}
         const {start} = getRangeDates(days)
         const dayDates = Array.from({length: days}, (_, index) => {
             const date = new Date(start)
@@ -53,7 +52,7 @@ export function useInsightsData(days) {
 
                 scheduled += times.length
                 times.forEach((time) => {
-                    if (doseLogs[`${medication.id}|${key}|${time}`]) {
+                    if (allDoseLogs[`${medication.id}|${key}|${time}`]) {
                         taken += 1
                     }
                 })
@@ -98,8 +97,6 @@ export function useInsightsData(days) {
         })
 
         return {
-            demoMode,
-            hasDoseHistory: demoMode,
             doses: {taken, scheduled, unlogged: scheduled - taken, perDay: dosesPerDay},
             symptoms: {
                 total: entries.length,
@@ -110,5 +107,5 @@ export function useInsightsData(days) {
                     : "",
             },
         }
-    }, [days, demoMode, demoMedications, doseLogs, symptomLogs])
+    }, [days, doseHistory, demoMedications, doseLogs, symptomLogs])
 }

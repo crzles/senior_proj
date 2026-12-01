@@ -71,6 +71,7 @@ export function ThemeProvider({ children }) {
     )
 }
 
+// eslint-disable-next-line react-refresh/only-export-components -- the hook lives beside its provider
 export function useTheme() {
     return useContext(ThemeContext)
 }
