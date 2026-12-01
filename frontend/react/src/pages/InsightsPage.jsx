@@ -14,6 +14,11 @@ import PharmacistQuestionsCard from "../components/insights/PharmacistQuestionsC
 //   Partner A: AiSummaryCard, MedicationLoggingCard
 //   Partner B: SymptomTrendsCard, PharmacistQuestionsCard
 // Every card gets `days` (7, 14 or 30) and should show data for that many days ending today.
+//
+// NOTE (Frontend A): we're waiting on backend to input the API keys in .env
+// (GOOGLE_MAPS_API_KEY, VITE_GOOGLE_MAPS_API_KEY, GEMINI_API_KEY) before we can see real data
+// working in the browser. The page is connected to the backend routes but not yet tested
+// against them.
 function InsightsPage() {
     const [days, setDays] = useState(RANGES[0].days)
 

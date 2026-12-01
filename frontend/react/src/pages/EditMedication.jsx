@@ -51,6 +51,7 @@ function EditMedication() {
             return
         }
 
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- fills the form once the medication has loaded
         setMedicationName(medication.med_name || "")
         setMedicationType(medication.med_type || "Medication")
         setDosage(medication.dosage || "")
