@@ -150,7 +150,7 @@ function HomePage() {
             {/* Welcome Header */}
             <div className="mb-4">
                 <p className={`${currentTheme.secondaryText} text-sm`}>
-                    Welcome to PillBug {demoUser ? `, ${demoUser.first_name}` : ""} <Hand className="inline h-4 w-4" aria-hidden="true" />
+                    Welcome to PillBug{demoUser ? `, ${demoUser.first_name}` : ""} <Hand className="inline h-4 w-4" aria-hidden="true" />
                 </p>
 
                 <div className="flex items-center justify-between">
@@ -570,7 +570,11 @@ function HomePage() {
 
                                                         {status === "Upcoming" && (
                                                             <span className={theme === "dark" ? "text-orange-300" : "text-orange-500"}>
-                                                                Upcoming · Due {formatTime(dose.time)}
+                                                                {/* An "Upcoming" dose whose time has passed is one that was
+                                                                    added to the app after that time. */}
+                                                                {dose.scheduledTime > today
+                                                                    ? `Upcoming · Due ${formatTime(dose.time)}`
+                                                                    : `Added after due time · Scheduled ${formatTime(dose.time)}`}
                                                             </span>
                                                         )}
 

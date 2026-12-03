@@ -22,7 +22,7 @@ function MedicationLoggingCard({days}) {
     return (
         <InsightCard
             title="Medication logging"
-            subtitle={`Dose logs · ${formatRangeLabel(days)}${ready ? ` · ${doses.scheduled} scheduled doses` : ""}`}
+            subtitle={`Dose logs · ${formatRangeLabel(days)}${ready ? ` · ${doses.scheduled} scheduled ${doses.scheduled === 1 ? "dose" : "doses"}` : ""}`}
             linkLabel="Review dose logs"
             onLinkClick={() => navigate("/home")}
         >
