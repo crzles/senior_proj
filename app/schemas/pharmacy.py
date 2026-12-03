@@ -11,4 +11,5 @@ class PharmacyResult(BaseModel):
     opens: Optional[str] = None       #today's hours, "HH:MM" (None = closed today or unknown)
     closes: Optional[str] = None
     is24Hours: bool = False
-    latitude: float                   #where to put the pin on the map
+    latitude: float
+    longitude: float                 #where to put the pin on the map
