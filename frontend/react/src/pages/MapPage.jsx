@@ -319,6 +319,41 @@ function MapPage() {
                 </div>
             )}
 
+            {/* The other results. Tapping one selects it, which also moves the map to it. */}
+            {visiblePharmacies.length > 1 && (
+                <div className="mt-3">
+                    <h2 className={`${currentTheme.text} mb-2 text-sm font-bold`}>
+                        More pharmacies ({visiblePharmacies.length - 1})
+                    </h2>
+
+                    <ul className="flex max-h-56 flex-col gap-2 overflow-y-auto">
+                        {visiblePharmacies
+                            .filter((pharmacy) => pharmacy.id !== selectedPharmacy.id)
+                            .map((pharmacy) => (
+                                <li key={pharmacy.id}>
+                                    <button
+                                        type="button"
+                                        onClick={() => setSelectedId(pharmacy.id)}
+                                        className={`${currentTheme.card} flex w-full items-start justify-between gap-3 rounded-xl p-3 text-left shadow-sm`}
+                                    >
+                                        <span className="min-w-0">
+                                            <span className={`${currentTheme.text} block text-sm font-semibold`}>
+                                                {pharmacy.name}
+                                            </span>
+                                            <span className={`${currentTheme.secondaryText} block text-xs`}>
+                                                {pharmacy.label}
+                                            </span>
+                                        </span>
+                                        <span className={`${currentTheme.secondaryText} whitespace-nowrap text-xs`}>
+                                            {pharmacy.distance}
+                                        </span>
+                                    </button>
+                                </li>
+                            ))}
+                    </ul>
+                </div>
+            )}
+
             {/* Bottom Navigation */}
             <BottomNav />
 

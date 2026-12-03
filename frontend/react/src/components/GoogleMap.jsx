@@ -47,7 +47,6 @@ function GoogleMap({pharmacies, selectedId, origin, onSelect, onError}) {
     const containerRef = useRef(null)
     const mapRef = useRef(null)
     const markersRef = useRef([])
-    const fittedRef = useRef("")
     const [ready, setReady] = useState(false)
 
     // Create the map once.
@@ -95,8 +94,6 @@ function GoogleMap({pharmacies, selectedId, origin, onSelect, onError}) {
         markersRef.current.forEach((marker) => marker.setMap(null))
         markersRef.current = []
 
-        const bounds = new maps.LatLngBounds()
-
         pharmacies.forEach((pharmacy) => {
             if (pharmacy.latitude == null || pharmacy.longitude == null) {
                 return
@@ -116,7 +113,6 @@ function GoogleMap({pharmacies, selectedId, origin, onSelect, onError}) {
             marker.addListener("click", () => onSelect(pharmacy.id))
 
             markersRef.current.push(marker)
-            bounds.extend(position)
         })
 
         if (origin) {
@@ -127,22 +123,29 @@ function GoogleMap({pharmacies, selectedId, origin, onSelect, onError}) {
                 icon: pinIcon({scale: 6, color: "#10b981"}),
                 zIndex: 0,
             }))
-
-            bounds.extend(origin)
-        }
-
-        // Zoom to fit everything, but only when the set of results changes (not on every click).
-        const fitKey = pharmacies.map((pharmacy) => pharmacy.id).join(",")
-
-        if (fitKey !== fittedRef.current && !bounds.isEmpty()) {
-            fittedRef.current = fitKey
-            map.fitBounds(bounds, 48)
-
-            if (pharmacies.length <= 1) {
-                map.setZoom(15)
-            }
         }
     }, [ready, pharmacies, selectedId, origin, onSelect])
+
+    const selected = pharmacies.find((pharmacy) => pharmacy.id === selectedId)
+    const selectedLat = selected?.latitude
+    const selectedLng = selected?.longitude
+
+    // Center on the selected pharmacy, or on the user when there is none. Depending on the
+    // plain numbers means the user's own panning and zooming is kept until the selection changes.
+    useEffect(() => {
+        if (!ready) {
+            return
+        }
+
+        const center = selectedLat != null && selectedLng != null
+            ? {lat: selectedLat, lng: selectedLng}
+            : origin
+
+        if (center) {
+            mapRef.current.setCenter(center)
+            mapRef.current.setZoom(15)
+        }
+    }, [ready, selectedLat, selectedLng, origin])
 
     return (
         <div className="absolute inset-0">
